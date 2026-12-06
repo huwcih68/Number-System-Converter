@@ -1,6 +1,6 @@
 # Number System Converter – Computer Arithmetic Lab
 
-Phòng thực hành Kiến trúc máy tính chạy hoàn toàn trên trình duyệt: React + TypeScript + Vite, CSS thuần, Lucide SVG; không backend, tài khoản, API hoặc CDN. Lora cho giao diện, JetBrains Mono cho số và phép tính; font được đóng gói cùng ứng dụng.
+Phòng thực hành Kiến trúc máy tính chạy hoàn toàn trên trình duyệt: React + TypeScript + Vite, CSS thuần, Lucide SVG;
 
 ## Chạy local
 
@@ -22,19 +22,6 @@ npm run build        # Production → dist/
 npm run preview      # Xem bản production trên local
 npm run test:e2e     # Chạy sau npm run dev; dùng Chrome đã cài
 ```
-
-E2E lưu ảnh trong `test-results/` (gitignored). Có thể đổi server bằng biến môi trường `LAB_URL`.
-
-Repo chỉ giữ source, favicon, cấu hình, lockfile, README và các bài kiểm thử. `node_modules/`, `dist/`, ảnh tham khảo và kết quả kiểm thử không được đưa lên Git; `npm ci` cài dependency đúng lockfile, `npm run build` tự tạo lại `dist/`.
-
-## Công cụ
-
-- **Base Converter:** BIN/OCT/DEC/HEX hai chiều; phân số BigInt chính xác, số âm, tiền tố, precision 0–128 chữ số, phân nhóm, copy, mẫu, reset, giải thích phép chia/nhân/trọng số và nhóm bit.
-- **Signed & Unsigned:** unsigned, sign-magnitude, bù 1, bù 2; DEC ↔ BIN, miền biểu diễn, overflow, ±0, bit editor và bảng đối chiếu.
-- **Floating Point:** Binary16/32/64, FP8 E3M4/E4M3 và custom; decode bằng nhấn bit, hidden/explicit significand, bias, special exponents, bốn quy tắc rounding, sai số tuyệt đối/tương đối bằng phân số.
-- **Arithmetic:** cộng, trừ borrow/bù 2, nhân bằng tích riêng; unsigned/signed, ba cách biểu diễn có dấu, kết quả đầy đủ hoặc fixed-width, carry/borrow/overflow/zero/negative.
-- **Bit tools:** bù 1/bù 2/đảo bit, AND/OR/XOR/NOT/NAND/NOR/XNOR, LSL/LSR/ASL/ASR/ROL/ROR; mask BigInt, truth table, mô phỏng chuyển động bit.
-- Light/dark, sidebar thu gọn, menu mobile, reduced motion; giữ dữ liệu từng workspace và tùy chọn bằng LocalStorage. Xóa dữ liệu site trong trình duyệt để khôi phục mặc định.
 
 ## Quy ước và giới hạn
 
