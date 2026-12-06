@@ -1,0 +1,70 @@
+import { describe, it, expect } from 'vitest';
+import { parseNumber, formatNumber, conversionSteps, rational, groupNumber } from '../src/engine/converter';
+import { encode, decode, limits } from '../src/engine/signed';
+import { arithmetic } from '../src/engine/arithmetic';
+import { complement, complementSteps } from '../src/engine/complement';
+import { bitwise } from '../src/engine/bitwise';
+import { shift } from '../src/engine/shift';
+import { encodeFloat, decodeFloat, floatPresets, validateFormat } from '../src/engine/floatingPoint';
+import { integer, bits, mask } from '../src/engine/validation';
+import type { Base, Representation } from '../src/engine/types';
+
+describe('Exact base conversion', () => {
+  it.each([[2, '1010111.101'], [8, '127.5'], [10, '87.625'], [16, '57.A']] as [Base, string][])('87.625 ↔ base %i', (base, text) => { expect(formatNumber(parseNumber('87.625', 10), base).text).toBe(text); expect(formatNumber(parseNumber(text, base), 10).text).toBe('87.625'); });
+  it('never passes large integers through Number', () => { const n = parseNumber('9007199254740993', 10); expect(formatNumber(n, 16).text).toBe('20000000000001'); expect(parseNumber('FFFFFFFFFFFFFFFF', 16).n).toBe(18446744073709551615n); });
+  it.each([[2, '0b1111'], [8, '0o17'], [16, '0xF']] as [Base, string][])('prefix %i', (b, s) => expect(parseNumber(s, b).n).toBe(15n));
+  it('negative fractions, signed zero and scientific notation', () => { expect(formatNumber(parseNumber('-0xA.8', 16), 10).text).toBe('-10.5'); expect(formatNumber(parseNumber('-0', 10), 2).text).toBe('-0'); expect(parseNumber('1.25e-3', 10)).toMatchObject({ n: 1n, d: 800n }); expect(parseNumber('-.5', 10).n).toBe(-1n); });
+  it('marks repeating fractions as approximate', () => { expect(formatNumber(parseNumber('0.1', 10), 2, 8)).toEqual({ text: '0.00011001', approximate: true }); expect(formatNumber(parseNumber('0.5', 10), 2, 1)).toEqual({ text: '0.1', approximate: false }); expect(formatNumber(parseNumber('0.5', 10), 2, 0)).toEqual({ text: '0', approximate: true }); });
+  it('groups digits on each side of radix', () => { expect(groupNumber('10101111.110010', 2)).toBe('1010 1111.1100 10'); expect(groupNumber('-1234567.125', 10)).toBe('-1 234 567.125'); });
+  it('groups binary from the radix point with zero padding', () => { const steps = conversionSteps('1010111.101', 2, 16, 8); expect(steps.filter(s => s.kind === 'group').map(s => s.bits)).toEqual(['0101', '0111', '1010']); expect(conversionSteps('87.625', 10, 2, 8).at(-1)?.title).toBe('= 1010111.101'); });
+  it('weighted expansion includes negative powers', () => expect(conversionSteps('A.F', 16, 10, 8).map(s => s.title)).toContain('F × 16^-1'));
+  it.each(['', '.', '--1', '1..1', '1e99999', 'NaN', '12Z'])('rejects invalid decimal %s', s => expect(() => parseNumber(s, 10)).toThrow());
+  it('rejects wrong prefix, digit, excessive input and invalid precision', () => { expect(() => parseNumber('0x12', 2)).toThrow(); expect(() => parseNumber('102', 2)).toThrow(); expect(() => parseNumber('1'.repeat(4097), 2)).toThrow(); expect(() => formatNumber(rational(1n), 2, 129)).toThrow(); expect(() => rational(1n, 0n)).toThrow(); });
+});
+describe('Signed representations', () => {
+  it.each([['unsigned', 0n, 255n], ['sign-magnitude', -127n, 127n], ['ones', -127n, 127n], ['twos', -128n, 127n]] as [Representation, bigint, bigint][])('%s 8-bit range', (r, min, max) => expect(limits(8, r)).toEqual({ min, max }));
+  it.each([['sign-magnitude', '10101010'], ['ones', '11010101'], ['twos', '11010110']] as [Representation, string][])('−42 %s', (r, binary) => { expect(encode(-42n, 8, r).binary).toBe(binary); expect(decode(BigInt('0b' + binary), 8, r).value).toBe(-42n); });
+  it('handles +0 and −0 only in appropriate formats', () => { expect(encode(0n, 8, 'ones', true).raw).toBe(255n); expect(encode(0n, 8, 'sign-magnitude', true).raw).toBe(128n); expect(decode(255n, 8, 'ones').negativeZero).toBe(true); expect(decode(128n, 8, 'sign-magnitude').negativeZero).toBe(true); expect(encode(0n, 8, 'twos', true).raw).toBe(0n); });
+  it('unsigned MSB does not imply negative', () => expect(decode(255n, 8, 'unsigned').value).toBe(255n));
+  it('exhaustive 8-bit nonzero roundtrips', () => { for (const rep of ['unsigned', 'sign-magnitude', 'ones', 'twos'] as const) { const range = limits(8, rep); for (let v = range.min; v <= range.max; v++) expect(decode(encode(v, 8, rep).raw, 8, rep).value).toBe(v); } });
+  it('range checks and 64-bit values', () => { expect(encode(128n, 8, 'twos').overflow).toBe(true); expect(encode(-129n, 8, 'twos').value).toBe(127n); expect(encode(-9223372036854775808n, 64, 'twos').raw).toBe(0x8000000000000000n); });
+});
+describe('Arithmetic & flag semantics', () => {
+  it('250 + 243 = 493, fixed result 237 with carry', () => { const r = arithmetic(250n, 243n, 8, 'unsigned', 'add', true); expect(r.exact).toBe(493n); expect(r.stored.value).toBe(237n); expect(r.carry).toBe(true); expect(r.overflow).toBe(false); expect(r.unsignedOverflow).toBe(true); expect(r.steps.at(-1)?.bits).toBe('11101101'); });
+  it('signed overflow without unsigned carry', () => { const r = arithmetic(127n, 1n, 8, 'twos', 'add'); expect(r.overflow).toBe(true); expect(r.carry).toBe(false); expect(r.stored.value).toBe(-128n); });
+  it('unsigned carry without signed overflow', () => { const r = arithmetic(-1n, 1n, 8, 'twos', 'add'); expect(r.carry).toBe(true); expect(r.overflow).toBe(false); expect(r.zero).toBe(true); });
+  it('borrow and wrapped subtraction', () => { const r = arithmetic(3n, 5n, 8, 'unsigned', 'subtract', true); expect(r.borrow).toBe(true); expect(r.stored.raw).toBe(254n); expect(r.exact).toBe(-2n); expect(r.steps.at(-1)?.bits).toBe('11111110'); });
+  it('two-complement subtraction has same result', () => { const r = arithmetic(3n, 5n, 8, 'unsigned', 'subtract', true, 'twos'); expect(r.steps.at(-1)?.bits).toBe('11111110'); });
+  it('signed subtraction overflow', () => { const r = arithmetic(-128n, 1n, 8, 'twos', 'subtract'); expect(r.overflow).toBe(true); expect(r.stored.value).toBe(127n); });
+  it('full precision unsigned and signed multiplication', () => { expect(arithmetic(255n, 255n, 8, 'unsigned', 'multiply').exact).toBe(65025n); const r = arithmetic(-13n, 11n, 8, 'twos', 'multiply', true); expect(r.exact).toBe(-143n); expect(r.overflow).toBe(true); expect(r.steps[0].detail).toContain('trị tuyệt đối'); });
+  it.each(['ones', 'sign-magnitude'] as const)('signed %s arithmetic decodes first', rep => { expect(arithmetic(-42n, 12n, 8, rep, 'add').stored.value).toBe(-30n); expect(arithmetic(-42n, -2n, 8, rep, 'multiply').stored.value).toBe(84n); });
+  it('rejects operand overflow', () => expect(() => arithmetic(256n, 1n, 8, 'unsigned', 'add')).toThrow());
+  it('exhaustive 4-bit addition/subtraction agrees with mathematical results', () => { for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { const add = arithmetic(BigInt(a), BigInt(b), 4, 'unsigned', 'add', true); expect(add.stored.raw).toBe(BigInt((a + b) % 16)); expect(add.steps.at(-1)?.bits).toBe(bits(BigInt(a + b), 4)); const sub = arithmetic(BigInt(a), BigInt(b), 4, 'unsigned', 'subtract', true); expect(sub.steps.at(-1)?.bits).toBe(bits(BigInt(a - b), 4)); } });
+});
+describe('Complement, 64-bit logic, shifts', () => {
+  it('complement width and carry chain', () => { expect(complement(42n, 8)).toEqual({ original: 42n, ones: 213n, twos: 214n }); expect(complement(0n, 8).twos).toBe(0n); expect(complementSteps(0n, 8, true).at(-1)?.bits).toBe('00000000'); });
+  it.each([['AND', 0x8000000000000000n], ['OR', 0xffffffffffffffffn], ['XOR', 0x7fffffffffffffffn], ['NOT', 0n], ['NAND', 0x7fffffffffffffffn], ['NOR', 0n], ['XNOR', 0x8000000000000000n]] as const)('64-bit %s', (op, expected) => expect(bitwise(0xffffffffffffffffn, 0x8000000000000000n, 64, op)).toBe(expected));
+  it('logical shifts insert zero, ASR preserves sign', () => { expect(shift(0b10110110n, 8, 1, 'LSL', false).raw).toBe(0b01101100n); expect(shift(0b10110110n, 8, 1, 'LSR', false).raw).toBe(0b01011011n); expect(shift(0b10110110n, 8, 1, 'ASR', true).after).toBe(-37n); expect(shift(0b10110110n, 8, 8, 'ASR', true).raw).toBe(255n); });
+  it('arithmetic left detects signed overflow', () => { expect(shift(64n, 8, 1, 'ASL', true).overflow).toBe(true); expect(shift(255n, 8, 1, 'ASL', true).overflow).toBe(false); });
+  it('rotate counts including zero and >width', () => { expect(shift(0b10000001n, 8, 1, 'ROL', false).raw).toBe(3n); expect(shift(0b10000001n, 8, 1, 'ROR', false).raw).toBe(192n); expect(shift(129n, 8, 17, 'ROL', false).raw).toBe(3n); expect(shift(129n, 8, 0, 'ROR', false).raw).toBe(129n); });
+  it('validates widths and counts', () => { expect(() => shift(1n, 1, 1, 'LSL', false)).toThrow(); expect(() => shift(1n, 8, -1, 'LSL', false)).toThrow(); expect(() => mask(257)).toThrow(); expect(() => integer('2', 2)).toThrow(); });
+});
+describe('Exact floating point engine', () => {
+  const half = floatPresets.binary16, single = floatPresets.binary32, double = floatPresets.binary64;
+  it.each([['binary16', '4580'], ['binary32', '40B00000'], ['binary64', '4016000000000000']] as const)('5.5 → %s', (preset, hex) => expect(encodeFloat('5.5', floatPresets[preset]).hex).toBe(hex));
+  it.each([['binary16', '2E66'], ['binary32', '3DCCCCCD'], ['binary64', '3FB999999999999A']] as const)('0.1 → %s (independent known encodings)', (preset, hex) => expect(encodeFloat('0.1', floatPresets[preset]).hex).toBe(hex));
+  it('ties round to even both directions', () => { expect(encodeFloat('1.00048828125', half).hex).toBe('3C00'); expect(encodeFloat('1.00146484375', half).hex).toBe('3C02'); });
+  it('signed zero, infinities, NaN', () => { expect(encodeFloat('-0', single).hex).toBe('80000000'); expect(encodeFloat('Infinity', half).hex).toBe('7C00'); expect(encodeFloat('-Infinity', double).hex).toBe('FFF0000000000000'); expect(encodeFloat('NaN', single).classification).toBe('NaN'); expect(decodeFloat(0n, single).classification).toBe('Positive Zero'); });
+  it('smallest normal and subnormal known patterns', () => { expect(encodeFloat('0.00006103515625', half).hex).toBe('0400'); expect(encodeFloat('0.000000059604644775390625', half).hex).toBe('0001'); expect(encodeFloat('1e-45', single).hex).toBe('00000001'); expect(encodeFloat('5e-324', double).hex).toBe('0000000000000001'); });
+  it('overflow and underflow', () => { expect(encodeFloat('65520', half).hex).toBe('7C00'); expect(encodeFloat('-1e-100', half).classification).toBe('Negative Zero'); expect(encodeFloat('1e-100', half).status).toContain('Underflow'); });
+  it('directed rounding and max finite saturation', () => { expect(encodeFloat('1.0001', { ...half, rounding: 'up' }).hex).toBe('3C01'); expect(encodeFloat('-1.0001', { ...half, rounding: 'down' }).hex).toBe('BC01'); expect(encodeFloat('1e100', { ...half, rounding: 'toward-zero' }).hex).toBe('7BFF'); });
+  it('exact absolute and relative errors', () => { const r = encodeFloat('0.1', single); expect(r.absoluteError).toMatchObject({ n: 1n, d: 671088640n }); expect(r.relativeError).toMatchObject({ n: 1n, d: 67108864n }); expect(encodeFloat('0', half).relativeError).toBeNull(); });
+  it('custom 8-bit conventions, bias, explicit significand', () => { expect(encodeFloat('5.5', floatPresets.e3m4).hex).toBe('56'); expect(encodeFloat('5.5', floatPresets.e4m3).hex).toBe('4B'); expect(encodeFloat('5.5', { ...floatPresets.e3m4, bias: 2 }).hex).toBe('46'); expect(encodeFloat('5.5', { ...floatPresets.e3m4, hidden: false }).hex).toBe('5B'); expect(decodeFloat(0x5bn, { ...floatPresets.e3m4, hidden: false }).value).toMatchObject({ n: 11n, d: 2n }); expect(encodeFloat('32', { ...floatPresets.e3m4, special: false }).hex).toBe('7F'); });
+  it('format/input validation', () => { expect(() => validateFormat({ ...half, sign: 2 })).toThrow(); expect(() => encodeFloat('-1', { ...half, sign: 0 })).toThrow(); expect(() => encodeFloat('NaN', { ...half, special: false })).toThrow(); expect(() => encodeFloat('x', half)).toThrow(); });
+  it('all-finite implicit format clamps underflow to min finite, never invents zero', () => { const f = { ...floatPresets.e3m4, special: false }; const r = encodeFloat('0.01', f); expect(r.raw).toBe(0n); expect(r.value).toMatchObject({ n: 1n, d: 8n }); expect(r.status).toContain('min finite'); expect(() => encodeFloat('0', f)).toThrow(); });
+  it('explicit zero, low significand and normal decode conventions', () => { const f = { ...floatPresets.e3m4, hidden: false, special: false }; expect(encodeFloat('0', f).classification).toBe('Positive Zero'); expect(decodeFloat(1n, f).value).toMatchObject({ n: 1n, d: 64n }); expect(decodeFloat(1n, f).classification).toContain('Unnormalized'); expect(encodeFloat('5.5', f).significand).toBe('1.011'); });
+  it('directed underflow rounds negative values toward −Infinity', () => { const f = { ...half, rounding: 'down' as const }; expect(encodeFloat('-1e-100', f).raw).toBe(0x8001n); expect(encodeFloat('1e-100', f).raw).toBe(0n); });
+  it('all finite FP8 bit patterns roundtrip under implicit convention', () => { for (let raw = 0; raw < 256; raw++) { const f = floatPresets.e3m4, d = decodeFloat(BigInt(raw), f); if (d.value) expect(encodeFloat(d.text, f).raw).toBe(BigInt(raw)); } });
+  it('all finite binary16 patterns encode/decode without loss', () => { for (let raw = 0; raw < 65536; raw++) { const r = decodeFloat(BigInt(raw), half); if (r.value) { const encoded = encodeFloat(r.text, half); if (encoded.raw !== BigInt(raw)) throw new Error(`Half roundtrip ${raw.toString(16)} → ${r.text} → ${encoded.hex}`); } } });
+  it('binary32/binary64 agree with independent hardware DataView', () => { const buffer = new ArrayBuffer(8), view = new DataView(buffer); let seed = 123456789; for (let i = 0; i < 1000; i++) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; const s = ((seed - 2147483648) / 97).toString(); view.setFloat32(0, Number(s), false); expect(encodeFloat(s, single).raw).toBe(BigInt(view.getUint32(0, false))); view.setFloat64(0, Number(s), false); expect(encodeFloat(s, double).raw).toBe(view.getBigUint64(0, false)); } });
+});

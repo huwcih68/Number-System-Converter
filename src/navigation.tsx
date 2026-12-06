@@ -1,0 +1,30 @@
+import { useLayoutEffect, useRef } from 'react';
+import { ArrowLeftRight, Binary, CirclePlus, CircleMinus, X, FlipHorizontal2, ToggleLeft, ToggleRight, Braces, ArrowLeftToLine, ArrowRightToLine, ArrowBigLeftDash, ArrowBigRightDash, RotateCcw, RotateCw, PanelLeftClose, PanelLeftOpen, CircuitBoard, UnfoldHorizontal, FoldHorizontal, Split, Merge, Slash, EqualNot, Menu, ChevronRight } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+export type Page = { id: string; title: string; vi: string; icon: LucideIcon };
+export const groups: { title: string; pages: Page[] }[] = [
+  { title: 'NUMBER SYSTEM', pages: [{ id: 'converter', title: 'Base Converter', vi: 'Chuyển đổi hệ cơ số', icon: ArrowLeftRight }, { id: 'signed', title: 'Signed & Unsigned', vi: 'Biểu diễn số nguyên', icon: Binary }, { id: 'floating', title: 'Floating Point', vi: 'Biểu diễn dấu chấm động', icon: CircuitBoard }] },
+  { title: 'ARITHMETIC', pages: [{ id: 'add', title: 'Binary Addition', vi: 'Phép cộng nhị phân', icon: CirclePlus }, { id: 'subtract', title: 'Binary Subtraction', vi: 'Phép trừ nhị phân', icon: CircleMinus }, { id: 'multiply', title: 'Binary Multiplication', vi: 'Phép nhân nhị phân', icon: X }] },
+  { title: 'BIT REPRESENTATION', pages: [{ id: 'ones', title: "One’s Complement", vi: 'Biểu diễn bù 1', icon: FlipHorizontal2 }, { id: 'twos', title: "Two’s Complement", vi: 'Biểu diễn bù 2', icon: ToggleRight }, { id: 'inversion', title: 'Bit Inversion', vi: 'Đảo bit', icon: ToggleLeft }] },
+  { title: 'BITWISE OPERATIONS', pages: [{ id: 'AND', title: 'AND', vi: 'Phép hội bit', icon: Merge }, { id: 'OR', title: 'OR', vi: 'Phép tuyển bit', icon: Split }, { id: 'XOR', title: 'XOR', vi: 'Phép tuyển loại trừ', icon: UnfoldHorizontal }, { id: 'NOT', title: 'NOT', vi: 'Phép phủ định bit', icon: Slash }, { id: 'NAND', title: 'NAND', vi: 'Phủ định AND', icon: FoldHorizontal }, { id: 'NOR', title: 'NOR', vi: 'Phủ định OR', icon: Braces }, { id: 'XNOR', title: 'XNOR', vi: 'Phủ định XOR', icon: EqualNot }] },
+  { title: 'BIT SHIFT', pages: [{ id: 'LSL', title: 'Logical Shift Left', vi: 'Dịch trái logic', icon: ArrowLeftToLine }, { id: 'LSR', title: 'Logical Shift Right', vi: 'Dịch phải logic', icon: ArrowRightToLine }, { id: 'ASL', title: 'Arithmetic Shift Left', vi: 'Dịch trái số học', icon: ArrowBigLeftDash }, { id: 'ASR', title: 'Arithmetic Shift Right', vi: 'Dịch phải số học', icon: ArrowBigRightDash }, { id: 'ROL', title: 'Rotate Left', vi: 'Quay vòng trái', icon: RotateCcw }, { id: 'ROR', title: 'Rotate Right', vi: 'Quay vòng phải', icon: RotateCw }] },
+];
+export const pages = groups.flatMap(g => g.pages);
+export function Sidebar({ active, onChange, collapsed, onCollapse, mobile, onMobile }: { active: string; onChange: (s: string) => void; collapsed: boolean; onCollapse: () => void; mobile: boolean; onMobile: () => void }) {
+  const nav = useRef<HTMLElement>(null), indicator = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = nav.current, marker = indicator.current;
+    if (!element || !marker) return;
+    const update = () => {
+      const button = element.querySelector<HTMLElement>(`[data-page="${active}"]`);
+      if (button) { marker.style.transform = `translateY(${button.offsetTop}px)`; marker.style.height = `${button.offsetHeight}px`; }
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    document.fonts.ready.then(update);
+    return () => observer.disconnect();
+  }, [active, collapsed]);
+  return <><button className={`sidebar-backdrop ${mobile ? 'visible' : ''}`} aria-label="Đóng menu" onClick={onMobile}/><aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobile ? 'mobile-open' : ''}`}><a className="brand" href="#converter" onClick={e => { e.preventDefault(); onChange('converter'); }} aria-label="Number System, về Base Converter"><span className="brand-mark"><Binary size={23}/></span><span className="brand-text"><strong>Number System</strong><small>Converter</small></span></a><nav ref={nav} aria-label="Công cụ"><span ref={indicator} className={`active-indicator ${active === 'floating' ? 'teal' : 'bin'}`}/>{groups.map(g => <div className="nav-group" key={g.title}><div className="nav-heading">{g.title}</div>{g.pages.map(p => <button title={`${p.title} · ${p.vi}`} aria-label={p.title} aria-current={active === p.id ? 'page' : undefined} className={`nav-item ${active === p.id ? 'active' : ''} ${p.id === 'floating' ? 'teal' : 'bin'}`} data-page={p.id} key={p.id} onClick={() => onChange(p.id)}><p.icon size={18}/><span>{p.title}</span>{active === p.id && <ChevronRight className="nav-chevron" size={14}/>}</button>)}</div>)}</nav><div className="sidebar-bottom"><button className="collapse-button" onClick={onCollapse} aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}>{collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}<span>Thu gọn thanh công cụ</span></button></div></aside></>;
+}
+export function MobileMenu({ onClick, expanded }: { onClick: () => void; expanded: boolean }) { return <button className="icon-button mobile-menu" aria-label="Mở menu" aria-expanded={expanded} onClick={onClick}><Menu size={20}/></button>; }
