@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Sun, Moon } from 'lucide-react';
-import { Sidebar, MobileMenu, pages, groups } from './navigation';
+import { Sidebar, MobileMenu, pages, groups, pageAccentStyle } from './navigation';
 import { useStored } from './components';
 import Converter from './pages/Converter';
 
@@ -43,7 +43,7 @@ export default function App() {
   }, [mobile]);
   const navigate = (id: string) => { setActive(id); location.hash = id; setMobile(false); window.scrollTo({ top: 0, behavior: 'instant' }); };
   const kind = group.title === 'ARITHMETIC' ? 'arithmetic' : group.title === 'BIT SHIFT' ? 'shift' : 'bitwise';
-  return <div className={`app-shell ${collapsed ? 'nav-collapsed' : ''}`}>
+  return <div className={`app-shell ${collapsed ? 'nav-collapsed' : ''}`} style={pageAccentStyle(active)}>
     <a className="skip-link" href="#main">Đến nội dung chính</a>
     <Sidebar active={active} onChange={navigate} collapsed={collapsed} onCollapse={() => setCollapsed(!collapsed)} mobile={mobile} onMobile={() => setMobile(!mobile)}/>
     <div className="main-shell"><main id="main" tabIndex={-1}>
