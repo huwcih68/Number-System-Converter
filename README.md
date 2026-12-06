@@ -23,6 +23,29 @@ npm run preview      # Xem bản production trên local
 npm run test:e2e     # Chạy sau npm run dev; dùng Chrome đã cài
 ```
 
+## Thử nhanh các công cụ
+
+### Chuyển đổi hệ cơ số
+
+1. Chọn **Base Converter** ở thanh bên, nhập `87.625` vào ô **DEC**. Ô đang nhập là cơ số nguồn; các ô còn lại tự cập nhật.
+2. Đối chiếu kết quả: **BIN** = `1010111.101`, **OCT** = `127.5`, **HEX** = `57.A`.
+3. Bật **Show steps**, chọn cơ số đích trong **Conversion walkthrough** để xem các bước chuyển đổi.
+4. Mở **Tùy chọn** để đổi precision hoặc bật phân nhóm chữ số. Thử DEC `0.1` với precision 8: BIN = `0.00011001`, có dấu `≈` vì phần lẻ bị cắt và vẫn còn dư.
+
+Có thể nhập trực tiếp vào BIN, OCT hoặc HEX để đổi cơ số nguồn. Ví dụ HEX `A.F` tương ứng DEC `10.9375`. Nếu nhập BIN `102`, ứng dụng báo lỗi vì hệ nhị phân chỉ có chữ số `0` và `1`.
+
+### Phân biệt giá trị và mẫu bit
+
+Trong **Signed & Unsigned**, đặt độ rộng 8 bit và thử giá trị DEC `-42`:
+
+| Biểu diễn | Mẫu bit 8 bit |
+| --- | --- |
+| Sign-magnitude | `10101010` |
+| Bù 1 | `11010101` |
+| Bù 2 | `11010110` |
+
+Với 8 bit, unsigned có miền `0…255`, bù 2 có miền `-128…127`, còn sign-magnitude và bù 1 có miền `-127…127`. Chọn biểu diễn phù hợp trước khi đọc giá trị của một mẫu bit.
+
 ## Quy ước và giới hạn
 
 - Dấu `.` là dấu phân cách phần lẻ; khoảng trắng và `_` dùng để phân nhóm. DEC nhận thêm ký pháp khoa học. Precision của base converter là **cắt cụt**, không làm tròn; `≈` báo còn phần dư.
