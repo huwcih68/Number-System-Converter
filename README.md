@@ -1,4 +1,4 @@
-# Number System Converter – Computer Arithmetic Lab
+# BitLab
 
 Phòng thực hành Kiến trúc máy tính chạy hoàn toàn trên trình duyệt: React + TypeScript + Vite, CSS thuần, Lucide SVG;
 
@@ -7,8 +7,8 @@ Phòng thực hành Kiến trúc máy tính chạy hoàn toàn trên trình duy�
 Yêu cầu Node.js 22+ (đã kiểm tra bằng Node 24) và npm. Chỉ cần cài Chrome nếu chạy kiểm thử trình duyệt bằng `npm run test:e2e`.
 
 ```sh
-git clone https://github.com/huwcih68/Number-System-Converter.git
-cd Number-System-Converter
+git clone https://github.com/huwcih68/Number-System-Converter.git bitlab
+cd bitlab
 npm ci
 npm run dev
 ```
@@ -57,6 +57,10 @@ Với 8 bit, unsigned có miền `0…255`, bù 2 có miền `-128…127`, còn 
 - Custom explicit lưu cả integer bit trong trường significand (fraction bits ở UI là tổng số bit được lưu). All-finite dùng toàn bộ exponent, không có Inf/NaN. All-finite + hidden không có mã 0; đầu vào 0 báo lỗi, underflow về số hữu hạn nhỏ nhất. Không mô phỏng x87 pseudo-specials. Bit pattern explicit không chuẩn hóa vẫn được giải mã theo công thức đã cấu hình.
 - Giá trị float hiển thị tối đa 128 chữ số thập phân; dạng phân số N/D bên dưới giữ giá trị chính xác, kể cả subnormal Binary64. Sai số tương đối không xác định khi đầu vào 0 hoặc kết quả đặc biệt. Infinity/NaN không có actual exponent hoặc significand hữu hạn.
 - Animation phát lại trace đã tính, dùng CSS/WAAPI và có cleanup. Performance đo ở Chrome local, không bảo đảm FPS trên mọi thiết bị.
+
+## Nhận diện
+
+BitLab dùng dấu vi mạch “01” tại `public/favicon.svg`, đồng thời làm favicon và logo trong `src/Brand.tsx`. Wordmark dùng Lora Bold có sẵn; “Bit” theo màu BIN, “Lab” theo màu HEX và sắc đậm tương ứng ở light mode. CSS tại `src/styles.css` xử lý glow nhẹ, hover/focus và thu gọn sidebar, tôn trọng reduced motion, không chạy lặp.
 
 ## Source
 

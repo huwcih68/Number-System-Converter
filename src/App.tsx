@@ -3,6 +3,7 @@ import { Sun, Moon } from 'lucide-react';
 import { Sidebar, MobileMenu, pages, groups, pageAccentStyle } from './navigation';
 import { useStored } from './components';
 import Converter from './pages/Converter';
+import { Brand } from './Brand';
 
 const Signed = lazy(() => import('./pages/Signed'));
 const Floating = lazy(() => import('./pages/Floating'));
@@ -48,9 +49,9 @@ export default function App() {
     <Sidebar active={active} onChange={navigate} collapsed={collapsed} onCollapse={() => setCollapsed(!collapsed)} mobile={mobile} onMobile={() => setMobile(!mobile)}/>
     <div className="main-shell"><main id="main" tabIndex={-1}>
       <header className="page-heading"><div className="row"><MobileMenu expanded={mobile} onClick={() => setMobile(!mobile)}/><h1>{page.title}</h1></div>
-        <button className="theme-button" aria-label={theme === 'dark' ? 'Chuyển Light mode' : 'Chuyển Dark mode'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        <div className="header-actions"><Brand compact onNavigate={() => navigate('converter')}/><button className="theme-button" aria-label={theme === 'dark' ? 'Chuyển Light mode' : 'Chuyển Dark mode'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Sáng' : 'Tối'}</span>
-        </button>
+        </button></div>
       </header>
       <Suspense fallback={<p role="status" className="info-note">Đang mở công cụ…</p>}><div className="page-content" key={active} data-workspace={active}>
         {active === 'converter' ? <Converter/> : active === 'signed' ? <Signed/> : active === 'floating' ? <Floating/> : ['ones', 'twos', 'inversion'].includes(active) ? <Complement key={active} operation={active}/> : <Workbench key={active} operation={active} kind={kind}/>}
