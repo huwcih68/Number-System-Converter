@@ -64,4 +64,5 @@ BitLab dùng dấu vi mạch “01” tại `public/favicon.svg`, đồng thời
 
 ## Source
 
-`src/engine/`: converter, signed, floatingPoint, arithmetic, complement, bitwise, shift, validation, types. `src/components.tsx`: UI và simulation dùng chung; `src/pages/`: các workspace; `src/styles.css`: token màu/font và responsive; `tests/`: kiểm thử bằng đáp án chuẩn độc lập, exhaustive Binary16 và đối chiếu DataView.
+`src/engine/`: converter, signed, floatingPoint, arithmetic, complement, bitwise, shift, validation, types. `src/components.tsx`: UI và simulation dùng chung; `src/pages/`: các workspace; `src/styles.css`: token màu/font và responsive; `tests/`: kiểm thử bằng đáp án chuẩn độc lập, exhaustive Binary16 và đối chiếu DataView. aaaaaaaa
+
