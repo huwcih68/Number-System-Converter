@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Brand } from './Brand';
-import { ArrowLeftRight, Binary, CirclePlus, CircleMinus, X, FlipHorizontal2, ToggleLeft, ToggleRight, Braces, ArrowLeftToLine, ArrowRightToLine, ArrowBigLeftDash, ArrowBigRightDash, RotateCcw, RotateCw, PanelLeftClose, PanelLeftOpen, CircuitBoard, UnfoldHorizontal, FoldHorizontal, Split, Merge, Slash, EqualNot, Menu, ChevronRight } from 'lucide-react';
+import { Sun, Moon, ArrowLeftRight, Binary, CirclePlus, CircleMinus, X, FlipHorizontal2, ToggleLeft, ToggleRight, Braces, ArrowLeftToLine, ArrowRightToLine, ArrowBigLeftDash, ArrowBigRightDash, RotateCcw, RotateCw, CircuitBoard, UnfoldHorizontal, FoldHorizontal, Split, Merge, Slash, EqualNot, Menu, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 export type Page = { id: string; title: string; vi: string; icon: LucideIcon };
 export const groups: { title: string; pages: Page[] }[] = [
@@ -26,7 +26,13 @@ export function pageAccentStyle(id: string): CSSProperties {
   const [dark, light] = pageAccents[id] || pageAccents.converter;
   return { '--page-accent-dark': dark, '--page-accent-light': light } as CSSProperties;
 }
-export function Sidebar({ active, onChange, collapsed, onCollapse, mobile, onMobile }: { active: string; onChange: (s: string) => void; collapsed: boolean; onCollapse: () => void; mobile: boolean; onMobile: () => void }) {
+export function Sidebar({ dark, onToggleTheme, active, onChange, collapsed, onCollapse, mobile, onMobile }: { dark: boolean; onToggleTheme: () => void; active: string; onChange: (s: string) => void; collapsed: boolean; onCollapse: () => void; mobile: boolean; onMobile: () => void }) {
+  const [hint, setHint] = useState<{ label: string; top: number } | null>(null);
+  function showHint(button: HTMLButtonElement, label: string) {
+    if (!collapsed || mobile) return;
+    const rect = button.getBoundingClientRect();
+    setHint({ label, top: rect.top + rect.height / 2 });
+  }
   const nav = useRef<HTMLElement>(null), indicator = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const element = nav.current, marker = indicator.current;
@@ -41,6 +47,21 @@ export function Sidebar({ active, onChange, collapsed, onCollapse, mobile, onMob
     document.fonts.ready.then(update);
     return () => observer.disconnect();
   }, [active, collapsed]);
-  return <><button className={`sidebar-backdrop ${mobile ? 'visible' : ''}`} aria-label="Đóng menu" onClick={onMobile}/><aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobile ? 'mobile-open' : ''}`}><Brand onNavigate={() => onChange('converter')}/><nav ref={nav} aria-label="Công cụ"><span ref={indicator} className="active-indicator" style={pageAccentStyle(active)}/>{groups.map(g => <div className="nav-group" key={g.title}><div className="nav-heading">{g.title}</div>{g.pages.map(p => <button title={`${p.title} · ${p.vi}`} aria-label={p.title} aria-current={active === p.id ? 'page' : undefined} className={`nav-item ${active === p.id ? 'active' : ''}`} style={pageAccentStyle(p.id)} data-page={p.id} key={p.id} onClick={() => onChange(p.id)}><p.icon size={18}/><span>{p.title}</span>{active === p.id && <ChevronRight className="nav-chevron" size={14}/>}</button>)}</div>)}</nav><div className="sidebar-bottom"><button className="collapse-button" onClick={onCollapse} aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}>{collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}<span>Thu gọn thanh công cụ</span></button></div></aside></>;
+  return <><button className={`sidebar-backdrop ${mobile ? 'visible' : ''}`} aria-label="Đóng menu" onClick={onMobile}/><aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobile ? 'mobile-open' : ''}`}><Brand onNavigate={() => onChange('converter')}/><nav onScroll={() => setHint(null)} ref={nav} aria-label="Công cụ"><span ref={indicator} className="active-indicator" style={pageAccentStyle(active)}/>{groups.map(g => <div className="nav-group" key={g.title}><div className="nav-heading">{g.title}</div>{g.pages.map(p => <button title={collapsed ? undefined : p.vi}
+      onMouseEnter={e => showHint(e.currentTarget, p.title)}
+      onFocus={e => showHint(e.currentTarget, p.title)}
+      onMouseLeave={() => setHint(null)} onBlur={() => setHint(null)}
+      aria-label={p.title} aria-current={active === p.id ? 'page' : undefined} className={`nav-item ${active === p.id ? 'active' : ''}`} style={pageAccentStyle(p.id)} data-page={p.id} key={p.id} onClick={() => onChange(p.id)}><p.icon size={18}/><span>{p.title}</span>{active === p.id && <ChevronRight className="nav-chevron" size={14}/>}</button>)}</div>)}</nav>
+    <button className="collapse-button" onClick={() => { setHint(null); onCollapse(); }}
+      aria-expanded={!collapsed} aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}>
+      <ChevronRight size={16}/>
+    </button>
+    <div className="sidebar-footer">
+      <button className="theme-button" aria-label={dark ? 'Chuyển Light mode' : 'Chuyển Dark mode'} title={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={onToggleTheme}>
+          {dark ? <Sun size={18}/> : <Moon size={18}/>}<span>{dark ? 'Giao diện sáng' : 'Giao diện tối'}</span>
+      </button>
+    </div>
+  </aside>
+  {collapsed && hint && <span aria-hidden="true" className="nav-hint" style={{ top: hint.top }}>{hint.label}</span>}</>;
 }
 export function MobileMenu({ onClick, expanded }: { onClick: () => void; expanded: boolean }) { return <button className="icon-button mobile-menu" aria-label="Mở menu" aria-expanded={expanded} onClick={onClick}><Menu size={20}/></button>; }
