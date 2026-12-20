@@ -735,7 +735,42 @@ dl,dd,dt {
   background: linear-gradient(110deg, color-mix(in srgb,var(--color) 15%,transparent), #ffffff0a);
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--color) 22%,transparent);
 }
-.sidebar .nav-item:hover { background: color-mix(in srgb,var(--text) 8%,transparent); }
+
+@keyframes hint-in {
+  from { opacity: 0; transform: translate(-7px,-50%) scale(.94); }
+  to { opacity: 1; transform: translate(0,-50%) scale(1); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar nav::before {
+    content: '';
+    position: absolute;
+    inset: 0 12px auto;
+    height: 42px;
+    border-radius: 10px;
+    pointer-events: none;
+    background: linear-gradient(110deg, #ff914725, color-mix(in srgb,var(--text) 7%,transparent));
+    box-shadow: inset 0 1px #ffffff24, inset 0 0 0 1px #ffac6a22;
+    opacity: 0;
+    transform: translateY(var(--hover-y, 0px));
+    transition: opacity .16s;
+  }
+  .sidebar nav:has(.nav-item:hover)::before {
+    opacity: 1;
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .16s;
+  }
+  .sidebar .nav-item:hover { background: transparent; }
+  .sidebar .nav-item>svg:first-child,.theme-button svg {
+    transition: transform .25s cubic-bezier(.2,.9,.35,1.45), filter .2s;
+  }
+  .sidebar .nav-item:hover>svg:first-child {
+    transform: scale(1.16);
+    filter: drop-shadow(0 0 5px color-mix(in srgb,currentColor 45%,transparent));
+  }
+  .sidebar:not(.collapsed) .nav-item:hover>span { transform: translateX(3px); }
+  .theme-button:hover svg { transform: rotate(24deg) scale(1.12); }
+}
+
 
 @media (width > 760px) {
   .app-shell {
@@ -750,7 +785,7 @@ dl,dd,dt {
   .app-shell.nav-collapsed { --sidebar-width: 86px; }
   .sidebar .brand { min-height: 84px; padding: 18px 16px; }
   .sidebar nav { margin-bottom: 12px; padding-inline: 9px; }
-  .sidebar .active-indicator { left: 9px; right: 9px; }
+  .sidebar nav::before, .sidebar .active-indicator { left: 9px; right: 9px; }
   .sidebar .nav-group + .nav-group {
     border-top: 1px solid color-mix(in srgb,var(--text) 10%,transparent);
     padding-top: 12px;
@@ -783,6 +818,8 @@ dl,dd,dt {
   .collapse-button svg { transition: transform .3s; }
   .collapse-button[aria-expanded=true] svg { transform: rotate(180deg); }
   .nav-hint {
+    animation: hint-in .18s ease-out;
+    transform-origin: left center;
     display: block;
     position: fixed;
     z-index: 42;

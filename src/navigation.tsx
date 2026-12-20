@@ -48,7 +48,11 @@ export function Sidebar({ dark, onToggleTheme, active, onChange, collapsed, onCo
     return () => observer.disconnect();
   }, [active, collapsed]);
   return <><button className={`sidebar-backdrop ${mobile ? 'visible' : ''}`} aria-label="Đóng menu" onClick={onMobile}/><aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobile ? 'mobile-open' : ''}`}><Brand onNavigate={() => onChange('converter')}/><nav onScroll={() => setHint(null)} ref={nav} aria-label="Công cụ"><span ref={indicator} className="active-indicator" style={pageAccentStyle(active)}/>{groups.map(g => <div className="nav-group" key={g.title}><div className="nav-heading">{g.title}</div>{g.pages.map(p => <button title={collapsed ? undefined : p.vi}
-      onMouseEnter={e => showHint(e.currentTarget, p.title)}
+      onMouseEnter={e => {
+        const button = e.currentTarget;
+        nav.current?.style.setProperty('--hover-y', button.offsetTop + 'px');
+        showHint(button, p.title);
+      }}
       onFocus={e => showHint(e.currentTarget, p.title)}
       onMouseLeave={() => setHint(null)} onBlur={() => setHint(null)}
       aria-label={p.title} aria-current={active === p.id ? 'page' : undefined} className={`nav-item ${active === p.id ? 'active' : ''}`} style={pageAccentStyle(p.id)} data-page={p.id} key={p.id} onClick={() => onChange(p.id)}><p.icon size={18}/><span>{p.title}</span>{active === p.id && <ChevronRight className="nav-chevron" size={14}/>}</button>)}</div>)}</nav>
@@ -62,6 +66,6 @@ export function Sidebar({ dark, onToggleTheme, active, onChange, collapsed, onCo
       </button>
     </div>
   </aside>
-  {collapsed && hint && <span aria-hidden="true" className="nav-hint" style={{ top: hint.top }}>{hint.label}</span>}</>;
+  {collapsed && hint && <span aria-hidden="true" key={hint.label} className="nav-hint" style={{ top: hint.top }}>{hint.label}</span>}</>;
 }
 export function MobileMenu({ onClick, expanded }: { onClick: () => void; expanded: boolean }) { return <button className="icon-button mobile-menu" aria-label="Mở menu" aria-expanded={expanded} onClick={onClick}><Menu size={20}/></button>; }
